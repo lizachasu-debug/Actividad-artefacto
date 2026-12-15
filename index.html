@@ -1,0 +1,939 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Which place is better?</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Figtree:wght@400..700&display=swap">
+<style>
+/* Layout concept: a slide deck that behaves like a metro line. Each lesson step is a station; the line fills as you move along it. */
+:root{
+  --font-display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --font-body:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --bg:#F1F5FB; --surface:#FFFFFF; --ink:#12203A; --muted:#566580; --line:#D3DBE8; --sky:#DCE9FB;
+  --blue:#1B5FC4; --blue-ink:#164EA0; --blue-soft:#E2ECFA;
+  --green:#168A5B; --green-ink:#0B6B45; --green-soft:#DDF3E9;
+  --orange:#E07A12; --orange-ink:#8F4300; --orange-soft:#FDEBD6;
+  --red:#C73A3A; --red-ink:#9B2222; --red-soft:#FCE3E1;
+  --on-blue:#FFFFFF;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1626; --surface:#16213A; --ink:#E8EEF9; --muted:#A3B3CE; --line:#2B3B5E; --sky:#14233F;
+    --blue:#5F9BFF; --blue-ink:#9CC2FF; --blue-soft:#1B2D55;
+    --green:#3FC287; --green-ink:#7FE0B3; --green-soft:#12392A;
+    --orange:#F59A3C; --orange-ink:#FFC48A; --orange-soft:#402A12;
+    --red:#F2776F; --red-ink:#FFA8A2; --red-soft:#411D1D;
+    --on-blue:#0B1426; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1626; --surface:#16213A; --ink:#E8EEF9; --muted:#A3B3CE; --line:#2B3B5E; --sky:#14233F;
+  --blue:#5F9BFF; --blue-ink:#9CC2FF; --blue-soft:#1B2D55;
+  --green:#3FC287; --green-ink:#7FE0B3; --green-soft:#12392A;
+  --orange:#F59A3C; --orange-ink:#FFC48A; --orange-soft:#402A12;
+  --red:#F2776F; --red-ink:#FFA8A2; --red-soft:#411D1D;
+  --on-blue:#0B1426; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; display:flex; flex-direction:column; gap:8px; padding-block:8px;
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:var(--bg); color:var(--ink); font:16px/1.55 var(--font-body);
+}
+h1,h2,h3{font-family:var(--font-display); line-height:1.12; margin:0; text-wrap:balance; letter-spacing:-.01em}
+h1{font-size:clamp(2.1rem,6vw,3.5rem); font-weight:800; letter-spacing:-.025em}
+h2{font-size:clamp(1.55rem,3.4vw,2.2rem); font-weight:800}
+h3{font-size:1.1rem; font-weight:700}
+p{margin:0}
+:focus-visible{outline:3px solid var(--blue); outline-offset:2px}
+.sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+
+/* Top bar and timer */
+.top{display:flex; align-items:center; justify-content:space-between; gap:8px 16px; flex-wrap:wrap}
+.brand{display:flex; align-items:center; gap:10px; font-family:var(--font-display); font-weight:700}
+.brand svg{width:26px; height:26px; flex:none}
+.timer{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+#clock{font:800 1.5rem/1 var(--font-display); font-variant-numeric:tabular-nums; padding:8px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--line); min-width:5.4rem; text-align:center}
+#clock.low{color:var(--orange-ink); background:var(--orange-soft); border-color:var(--orange)}
+#clock.done{color:var(--red-ink); background:var(--red-soft); border-color:var(--red)}
+.btn{font:inherit; font-weight:600; padding:8px 14px; min-height:40px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--ink); cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--blue)}
+.btn:disabled{opacity:.45; cursor:default}
+.btn.primary{background:var(--blue); border-color:var(--blue); color:var(--on-blue)}
+
+/* Metro-line progress (8 stops) */
+.line{list-style:none; margin:0; padding:0; display:flex; position:relative}
+.line::before,.line::after{content:""; position:absolute; top:11px; height:4px; left:6.25%; border-radius:2px}
+.line::before{width:87.5%; background:var(--line)}
+.line::after{width:calc(87.5% * var(--pn,0)); background:var(--blue); transition:width .3s}
+.line li{flex:1 1 0; min-width:0; position:relative; z-index:1}
+.stop{all:unset; box-sizing:border-box; width:100%; display:flex; flex-direction:column; align-items:center; gap:4px; padding-top:4px; cursor:pointer; font-size:.72rem; line-height:1.2; color:var(--muted); text-align:center}
+.stop:focus-visible{outline:3px solid var(--blue); outline-offset:2px; border-radius:8px}
+.dot{width:16px; height:16px; border-radius:50%; background:var(--bg); border:3px solid var(--line)}
+.stop.seen .dot{border-color:var(--blue); background:var(--blue)}
+.stop.on .dot{border-color:var(--blue); background:var(--surface); transform:scale(1.3)}
+.stop.on{color:var(--blue-ink); font-weight:700}
+.lbl{white-space:nowrap}
+@media (max-width:700px){.stop:not(.on) .lbl{display:none}}
+
+/* Deck */
+.deck{flex:1; min-height:0; display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain}
+.deck::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%; min-width:0; scroll-snap-align:start; scroll-snap-stop:always; overflow-y:auto; padding:6px 4px 12px}
+.wrap{max-width:980px; margin-inline:auto; display:flex; flex-direction:column; gap:16px; padding-block:6px 14px}
+.kicker{font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.09em; color:var(--blue-ink); display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+.chip{display:inline-block; padding:2px 10px; border-radius:999px; background:var(--blue-soft); color:var(--blue-ink); font-size:.78rem; letter-spacing:.04em}
+.lead{font-size:1.15rem; color:var(--muted); max-width:62ch}
+.card{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px 18px; display:flex; flex-direction:column; gap:10px; min-width:0}
+.two{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px}
+.col{display:flex; flex-direction:column; gap:16px; min-width:0}
+@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.card ul,.card ol{margin:0; padding-left:1.25em; display:flex; flex-direction:column; gap:4px}
+.tip{background:var(--blue-soft); border-radius:12px; padding:12px 16px}
+.tip.warn{background:var(--orange-soft)}
+.tip b{color:var(--blue-ink)} .tip.warn b{color:var(--orange-ink)}
+.muted{color:var(--muted)}
+.sm{font-size:.88rem}
+
+/* Hero illustration */
+.hero{margin:0; border-radius:16px; overflow:hidden; background:var(--sky); border:1px solid var(--line)}
+.skyline{display:block; width:100%; height:auto}
+.skyline .b1{fill:var(--blue)} .skyline .b2{fill:var(--green)} .skyline .b3{fill:var(--orange)}
+.skyline .win{fill:var(--surface); fill-opacity:.75}
+.skyline .sun{fill:var(--orange)} .skyline .ground{fill:var(--line)}
+.skyline .dash{stroke:var(--surface); stroke-width:3; stroke-dasharray:18 14}
+.skyline .tree{fill:var(--green)} .skyline .trunk{fill:var(--ink); fill-opacity:.7}
+.skyline .bus{fill:var(--orange)} .skyline .bw{fill:var(--surface)} .skyline .wheel{fill:var(--ink)}
+
+/* Plan list */
+.plan{list-style:none!important; padding:0!important; gap:0!important}
+.plan li{display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid var(--line)}
+.plan li:last-child{border-bottom:0; font-weight:700}
+.plan b{font-variant-numeric:tabular-nums; color:var(--blue-ink)}
+
+/* Vocabulary cards */
+.places{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px}
+@media (max-width:640px){.places{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.flip{perspective:800px; font:inherit; color:var(--ink); background:none; border:0; padding:0; cursor:pointer; height:140px; min-width:0}
+.flip-in{position:relative; display:block; width:100%; height:100%; transform-style:preserve-3d; transition:transform .5s}
+.flip[aria-pressed="true"] .flip-in{transform:rotateY(180deg)}
+.face{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:8px; border-radius:14px; border:1px solid var(--line); background:var(--surface); backface-visibility:hidden; -webkit-backface-visibility:hidden}
+.flip:hover .face.front{border-color:var(--blue)}
+.face.back{transform:rotateY(180deg); background:var(--blue-soft); border-color:var(--blue); font-family:var(--font-display); font-weight:700; font-size:1.25rem; text-align:center; color:var(--blue-ink)}
+.face .emo{font-size:3.4rem}
+.emo{font-size:2.6rem; line-height:1}
+.ico{width:56px; height:56px; fill:none; stroke:var(--blue); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; flex:none}
+.ico.mini{width:30px; height:30px; stroke-width:3.5}
+.row-between{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap}
+
+/* Script checker */
+.report{border-radius:12px; padding:12px 14px; background:var(--bg); border:1px solid var(--line); display:flex; flex-direction:column; gap:10px}
+.rhead{font-weight:700}
+.rhead.ok{color:var(--green-ink)} .rhead.todo{color:var(--orange-ink)}
+.fixes{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px}
+.fixes li{display:flex; flex-direction:column; gap:3px; align-items:flex-start}
+.fixes .from{color:var(--red-ink); background:var(--red-soft); padding:0 8px; border-radius:6px; text-decoration:line-through}
+.fixes .to{color:var(--green-ink); background:var(--green-soft); padding:0 8px; border-radius:6px; font-weight:700}
+.fixes .why{font-size:.85rem; color:var(--muted)}
+.stage{display:flex; flex-direction:column; gap:8px}
+.turn{padding:10px 14px; border-radius:12px; font-size:1.2rem; line-height:1.45; background:var(--bg); border:1px solid var(--line)}
+.turn.a{background:var(--blue-soft); border-color:transparent}
+.turn.b{background:var(--green-soft); border-color:transparent}
+.emo-cell{font-size:1.4rem; white-space:nowrap; font-weight:400}
+
+/* Tables */
+.scroll-x{overflow-x:auto; border:1px solid var(--line); border-radius:12px; background:var(--surface)}
+table{border-collapse:collapse; width:100%; font-size:.95rem}
+caption{text-align:left; padding:10px 12px; font-weight:700; font-family:var(--font-display)}
+th{font-size:.74rem; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); text-align:left; padding:8px 12px; border-bottom:1px solid var(--line); white-space:nowrap}
+td{padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600}
+.t-min{min-width:560px}
+.th-ico{display:flex; align-items:center; gap:8px}
+.arrow{color:var(--muted)}
+em.key{font-style:normal; font-weight:700; color:var(--blue-ink)}
+
+/* Formulas */
+.formula{display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-weight:600}
+.f{padding:7px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--line)}
+.f.a{background:var(--green-soft); color:var(--green-ink); border-color:transparent}
+.f.b{background:var(--orange-soft); color:var(--orange-ink); border-color:transparent}
+.f.hl{background:var(--blue-soft); color:var(--blue-ink); border-color:transparent}
+
+/* Coffee price cards */
+.scale{display:flex; align-items:center; gap:10px; font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--muted)}
+.scale i{flex:1; height:4px; border-radius:2px; background:linear-gradient(90deg,var(--green),var(--orange))}
+.prices{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px}
+@media (max-width:640px){.prices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pcard{font:inherit; color:var(--ink); background:var(--surface); border:2px solid var(--line); border-radius:14px; padding:12px 8px; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; text-align:center; min-width:0}
+.pcard:hover{border-color:var(--blue)}
+.pcard[aria-pressed="true"]{background:var(--blue-soft); border-color:var(--blue)}
+.pcard .emo{font-size:2.2rem}
+.pname{font-family:var(--font-display); font-weight:700; line-height:1.2}
+.coins{min-height:1.5em; font-size:1.05rem; line-height:1.4; word-break:break-all}
+.pprice{font:800 1.6rem/1 var(--font-display); font-variant-numeric:tabular-nums}
+.tag{display:inline-block; padding:0 8px; min-height:1.5em; border-radius:999px; font-size:.78rem; font-weight:700; line-height:1.5}
+.tag.min{background:var(--green-soft); color:var(--green-ink)} .tag.max{background:var(--orange-soft); color:var(--orange-ink)}
+.say{background:var(--blue-soft); border-radius:12px; padding:12px 16px; font-size:1.08rem}
+.say b{color:var(--blue-ink)}
+
+/* Exercises */
+.fill-list{display:flex; flex-direction:column; gap:14px; padding-left:1.4em; margin:0}
+.fill-list li{line-height:2.2}
+input[type=text],select,textarea{font:inherit; color:var(--ink); background:var(--surface); border:1.5px solid var(--line); border-radius:8px; padding:6px 10px}
+input[type=text]{width:15ch; min-width:0}
+select{min-width:0; max-width:100%}
+input.ok,select.ok{border-color:var(--green); background:var(--green-soft)}
+input.bad,select.bad{border-color:var(--red); background:var(--red-soft)}
+.fb{font-size:.85rem; font-weight:700; margin-left:6px}
+.fb.ok{color:var(--green-ink)} .fb.bad{color:var(--red-ink)}
+.actions{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+.score{font-weight:700; color:var(--blue-ink)}
+.m-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; padding:10px 0; border-bottom:1px solid var(--line)}
+.m-row:last-of-type{border-bottom:0}
+.m-row strong{min-width:6.5rem; font-family:var(--font-display); font-size:1.1rem}
+.m-row select{flex:1 1 15rem}
+details.answers{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:10px 16px}
+details.answers summary{cursor:pointer; font-weight:700; color:var(--blue-ink)}
+details.answers ol,details.answers ul{margin:10px 0 2px; padding-left:1.3em}
+
+/* Task slide */
+textarea{width:100%; min-height:170px; resize:vertical; line-height:1.5}
+.checks{list-style:none!important; padding:0!important}
+.checks li{display:flex; gap:10px; align-items:flex-start}
+.tick{width:22px; height:22px; border-radius:50%; border:2px solid var(--line); flex:none; margin-top:2px; display:grid; place-items:center; font-size:.8rem; font-weight:800; color:var(--on-blue)}
+.checks li.done .tick{background:var(--green); border-color:var(--green)}
+.checks li.done .tick::after{content:"\2713"}
+.checks .state{font-size:.75rem; font-weight:700; color:var(--muted); margin-left:4px}
+.checks li.done .state{color:var(--green-ink)}
+.phrases{display:flex; flex-wrap:wrap; gap:8px}
+.phrases span{background:var(--blue-soft); color:var(--blue-ink); padding:4px 10px; border-radius:8px; font-weight:600; font-size:.92rem}
+.dialog{list-style:none!important; padding:0!important}
+.dialog li b{color:var(--blue-ink)}
+
+/* Glossary */
+#gfilter{width:100%; max-width:26rem}
+label.k{font-weight:700; display:block; margin-bottom:4px}
+.can{display:flex; flex-direction:column; gap:8px}
+.can label{display:flex; gap:10px; align-items:flex-start; cursor:pointer}
+.can input{width:20px; height:20px; margin-top:3px; accent-color:var(--blue); flex:none}
+
+/* Footer */
+.bar{display:flex; align-items:center; justify-content:space-between; gap:10px}
+#stat{flex:1; text-align:center; font-size:.85rem; color:var(--muted); min-width:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-park" viewBox="0 0 64 64"><circle cx="32" cy="24" r="15"/><path d="M32 39v17M24 56h16"/></symbol>
+    <symbol id="i-mall" viewBox="0 0 64 64"><path d="M10 22h44v34H10z"/><path d="M6 22l5-12h42l5 12"/><path d="M26 56V40h12v16"/><path d="M16 30h6M42 30h6"/></symbol>
+    <symbol id="i-museum" viewBox="0 0 64 64"><path d="M6 24L32 8l26 16z"/><path d="M14 30v20M26 30v20M38 30v20M50 30v20"/><path d="M8 54h48M4 60h56"/></symbol>
+    <symbol id="i-cafe" viewBox="0 0 64 64"><path d="M10 24h32v14a14 14 0 0 1-14 14h-4A14 14 0 0 1 10 38z"/><path d="M42 28h5a6 6 0 0 1 0 12h-5"/><path d="M18 8c0 4 4 4 4 9M30 8c0 4 4 4 4 9"/><path d="M8 58h38"/></symbol>
+    <symbol id="i-library" viewBox="0 0 64 64"><path d="M6 12h20a6 6 0 0 1 6 6v38a6 6 0 0 0-6-6H6z"/><path d="M58 12H38a6 6 0 0 0-6 6v38a6 6 0 0 1 6-6h20z"/></symbol>
+    <symbol id="i-cinema" viewBox="0 0 64 64"><rect x="6" y="12" width="52" height="34" rx="4"/><path d="M27 20l14 9-14 9z"/><path d="M22 56h20M32 46v10"/></symbol>
+    <symbol id="i-bus" viewBox="0 0 64 64"><rect x="10" y="8" width="44" height="40" rx="7"/><path d="M10 30h44"/><path d="M18 14h10v10H18zM36 14h10v10H36z"/><circle cx="22" cy="54" r="4"/><circle cx="42" cy="54" r="4"/></symbol>
+    <symbol id="i-market" viewBox="0 0 64 64"><path d="M4 10h9l7 28h30l7-22H16"/><circle cx="24" cy="50" r="4"/><circle cx="46" cy="50" r="4"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="11" width="24" height="4" rx="2" fill="var(--blue)"/><circle cx="6" cy="13" r="5" fill="var(--surface)" stroke="var(--blue)" stroke-width="3"/><circle cx="20" cy="13" r="5" fill="var(--blue)"/></svg>
+    <span>English A2 · Compare places</span>
+  </div>
+  <div class="timer" role="timer" aria-label="Lesson timer, 15 minutes">
+    <output id="clock">15:00</output>
+    <button class="btn primary" id="tgo" type="button">Start timer</button>
+    <button class="btn" id="treset" type="button">Reset</button>
+  </div>
+</header>
+
+<nav aria-label="Lesson progress"><ol class="line" id="line"></ol></nav>
+
+<main class="deck" id="deck" aria-label="Lesson slides">
+
+  <!-- 1 START -->
+  <section class="slide" data-short="Start" data-min="1" aria-label="Step 1: Start">
+    <div class="wrap">
+      <p class="kicker">City life <span class="chip">15 minutes</span></p>
+      <h1>Which place is better?</h1>
+      <p class="lead">Hey! Today you will compare two places in your city and tell a friend where to go. Ready? Press Start timer and let's go.</p>
+      <figure class="hero">
+        <svg class="skyline" viewBox="0 0 640 170" role="img" aria-labelledby="skt">
+          <title id="skt">A city street with a park, tall buildings and a bus</title>
+          <defs><pattern id="win" width="14" height="16" patternUnits="userSpaceOnUse"><rect x="4" y="4" width="6" height="8" rx="1" class="win"/></pattern></defs>
+          <circle class="sun" cx="566" cy="34" r="18"/>
+          <rect class="b1" x="26" y="58" width="64" height="84"/>
+          <rect class="b2" x="98" y="26" width="52" height="116"/>
+          <rect class="b3" x="158" y="78" width="72" height="64"/>
+          <rect class="b1" x="336" y="44" width="58" height="98"/>
+          <rect class="b2" x="402" y="72" width="66" height="70"/>
+          <g fill="url(#win)">
+            <rect x="26" y="58" width="64" height="84"/><rect x="98" y="26" width="52" height="116"/><rect x="158" y="78" width="72" height="64"/>
+            <rect x="336" y="44" width="58" height="98"/><rect x="402" y="72" width="66" height="70"/>
+          </g>
+          <circle class="tree" cx="262" cy="108" r="22"/><rect class="trunk" x="259" y="124" width="6" height="18"/>
+          <circle class="tree" cx="298" cy="118" r="16"/><rect class="trunk" x="295" y="130" width="5" height="12"/>
+          <rect class="ground" x="0" y="142" width="640" height="28"/>
+          <path class="dash" d="M0 158H640"/>
+          <rect class="bus" x="484" y="108" width="96" height="34" rx="8"/>
+          <rect class="bw" x="494" y="115" width="16" height="12" rx="2"/><rect class="bw" x="516" y="115" width="16" height="12" rx="2"/><rect class="bw" x="538" y="115" width="16" height="12" rx="2"/>
+          <circle class="wheel" cx="508" cy="142" r="7"/><circle class="wheel" cx="558" cy="142" r="7"/>
+        </svg>
+      </figure>
+      <div class="two">
+        <div class="col">
+          <article class="card">
+            <h3>Today's goal</h3>
+            <p><strong>I can compare two places and recommend one.</strong></p>
+            <ul>
+              <li>Words for places in the city</li>
+              <li>Comparatives: <em class="key">cheaper than</em></li>
+              <li>Superlatives: <em class="key">the cheapest</em></li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>Warm-up</h3>
+            <p>Think about your city. Tell a partner, or answer in your head:</p>
+            <ol>
+              <li>What is your favorite place?</li>
+              <li>Is it big or small? Cheap or expensive?</li>
+            </ol>
+          </article>
+        </div>
+        <article class="card">
+          <h3>Lesson map</h3>
+          <ol class="plan">
+            <li><span>Start and warm-up</span><b>1 min</b></li>
+            <li><span>Places and words</span><b>2 min</b></li>
+            <li><span>Compare two places</span><b>3 min</b></li>
+            <li><span>The best of all</span><b>2 min</b></li>
+            <li><span>Practice 1: fill the gaps</span><b>2 min</b></li>
+            <li><span>Practice 2: match</span><b>1 min</b></li>
+            <li><span>Glossary: your word bank</span><b>1 min</b></li>
+            <li><span>Your turn: write it, say it</span><b>3 min</b></li>
+            <li><span>Total</span><b>15 min</b></li>
+          </ol>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 PLACES -->
+  <section class="slide" data-short="Places" data-min="2" aria-label="Step 2: Places and words">
+    <div class="wrap">
+      <p class="kicker">Step 2 <span class="chip">2 min</span></p>
+      <h2>Places in the city</h2>
+      <p class="lead">Look at the pictures. Say each word out loud. Tap a card to see the word.</p>
+      <div class="places">
+        <button class="flip" type="button" aria-pressed="false"><span class="flip-in"><span class="face front"><span class="emo" aria-hidden="true">🌳</span></span><span class="face back">park</span></span></button>
+        <button class="flip" type="button" aria-pressed="false"><span class="flip-in"><span class="face front"><span class="emo" aria-hidden="true">🛍️</span></span><span class="face back">shopping mall</span></span></button>
+        <button class="flip" type="button" aria-pressed="false"><span class="flip-in"><span class="face front"><span class="emo" aria-hidden="true">🏛️</span></span><span class="face back">museum</span></span></button>
+        <button class="flip" type="button" aria-pressed="false"><span class="flip-in"><span class="face front"><span class="emo" aria-hidden="true">☕</span></span><span class="face back">café</span></span></button>
+        <button class="flip" type="button" aria-pressed="false"><span class="flip-in"><span class="face front"><span class="emo" aria-hidden="true">📚</span></span><span class="face back">library</span></span></button>
+        <button class="flip" type="button" aria-pressed="false"><span class="flip-in"><span class="face front"><span class="emo" aria-hidden="true">🎬</span></span><span class="face back">cinema</span></span></button>
+        <button class="flip" type="button" aria-pressed="false"><span class="flip-in"><span class="face front"><span class="emo" aria-hidden="true">🚌</span></span><span class="face back">bus station</span></span></button>
+        <button class="flip" type="button" aria-pressed="false"><span class="flip-in"><span class="face front"><span class="emo" aria-hidden="true">🛒</span></span><span class="face back">supermarket</span></span></button>
+      </div>
+      <div class="scroll-x">
+        <table>
+          <caption>Words to describe places</caption>
+          <thead><tr><th scope="col">Adjective</th><th scope="col">Opposite</th></tr></thead>
+          <tbody>
+            <tr><td><span aria-hidden="true">🏷️</span> cheap</td><td><span aria-hidden="true">💎</span> expensive</td></tr>
+            <tr><td><span aria-hidden="true">🤫</span> quiet</td><td><span aria-hidden="true">📢</span> noisy</td></tr>
+            <tr><td><span aria-hidden="true">🐘</span> big</td><td><span aria-hidden="true">🐭</span> small</td></tr>
+            <tr><td><span aria-hidden="true">📍</span> close</td><td><span aria-hidden="true">🧭</span> far</td></tr>
+            <tr><td><span aria-hidden="true">👥</span> crowded</td><td><span aria-hidden="true">🏜️</span> empty</td></tr>
+            <tr><td><span aria-hidden="true">🏺</span> old</td><td><span aria-hidden="true">🏙️</span> modern</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <aside class="tip"><b>Say it:</b> "Let's meet at the café. It's close to the bus station."</aside>
+    </div>
+  </section>
+
+  <!-- 3 COMPARE -->
+  <section class="slide" data-short="Compare" data-min="3" aria-label="Step 3: Compare two places">
+    <div class="wrap">
+      <p class="kicker">Step 3 <span class="chip">3 min</span></p>
+      <h2>Compare two places</h2>
+      <p class="lead">Two places? Use a <em class="key">comparative</em> and the word <em class="key">than</em>.</p>
+      <p class="formula" aria-label="Formula">
+        <span class="f a">Place A</span><span class="f">is</span><span class="f hl">cheaper / more expensive</span><span class="f">than</span><span class="f b">Place B</span>
+      </p>
+      <div class="scroll-x">
+        <table class="t-min">
+          <caption>How to make the comparative</caption>
+          <thead><tr><th scope="col">Adjective</th><th scope="col">What to do</th><th scope="col">Examples</th></tr></thead>
+          <tbody>
+            <tr><td>1 syllable</td><td>add <em class="key">-er</em></td><td>cheap → <b>cheaper</b> · small → <b>smaller</b></td></tr>
+            <tr><td>ends in -e</td><td>add <em class="key">-r</em></td><td>close → <b>closer</b> · nice → <b>nicer</b></td></tr>
+            <tr><td>1 vowel + 1 consonant</td><td>double the consonant + <em class="key">-er</em></td><td>big → <b>bigger</b> · hot → <b>hotter</b></td></tr>
+            <tr><td>consonant + y</td><td>y → <em class="key">-ier</em></td><td>busy → <b>busier</b> · noisy → <b>noisier</b></td></tr>
+            <tr><td>2 or more syllables</td><td>use <em class="key">more</em> + adjective</td><td><b>more</b> expensive · <b>more</b> crowded</td></tr>
+            <tr><td>irregular</td><td>learn them!</td><td>good → <b>better</b> · bad → <b>worse</b> · far → <b>farther</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <aside class="tip"><b>Careful:</b> quiet has two syllables, but we say <b>quieter</b>. Also: <b>friendly → friendlier</b>.</aside>
+      <div class="scroll-x">
+        <table class="t-min">
+          <caption>Two places in Riverton: let's compare them</caption>
+          <thead><tr>
+            <th scope="col">Fact</th>
+            <th scope="col"><span class="th-ico"><svg class="ico mini"><use href="#i-park"/></svg>Green Park</span></th>
+            <th scope="col"><span class="th-ico"><svg class="ico mini"><use href="#i-mall"/></svg>Star Mall</span></th>
+            <th scope="col">Say it!</th>
+          </tr></thead>
+          <tbody>
+            <tr><td>Distance to the center</td><td>1 km</td><td>3 km</td><td>Green Park is <b>closer to</b> the center <b>than</b> Star Mall.</td></tr>
+            <tr><td>A coffee</td><td>$2</td><td>$4</td><td>Coffee is <b>cheaper</b> at Green Park <b>than</b> at Star Mall.</td></tr>
+            <tr><td>People on Saturday</td><td>800</td><td>2,500</td><td>Star Mall is <b>more crowded than</b> Green Park.</td></tr>
+            <tr><td>Noise</td><td>quiet</td><td>loud</td><td>Green Park is <b>quieter than</b> Star Mall.</td></tr>
+            <tr><td>Roof</td><td>no</td><td>yes</td><td>Star Mall is <b>better than</b> Green Park on a rainy day.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 SUPERLATIVES -->
+  <section class="slide" data-short="Superlatives" data-min="2" aria-label="Step 4: The best of all">
+    <div class="wrap">
+      <p class="kicker">Step 4 <span class="chip">2 min</span></p>
+      <h2>The best of all</h2>
+      <div class="two">
+        <article class="card"><h3>2 places</h3><p>Use a <em class="key">comparative</em>.</p><p class="muted">Green Park is <b>cheaper than</b> Star Mall.</p></article>
+        <article class="card"><h3>3 or more places</h3><p>Use a <em class="key">superlative</em>.</p><p class="muted">Green Park is <b>the cheapest</b> place in Riverton.</p></article>
+      </div>
+      <p class="formula" aria-label="Formula">
+        <span class="f a">Place</span><span class="f">is</span><span class="f hl">the cheapest / the most expensive</span><span class="f">in</span><span class="f b">the city</span>
+      </p>
+      <div class="scroll-x">
+        <table class="t-min">
+          <caption>How to make the superlative</caption>
+          <thead><tr><th scope="col">Adjective</th><th scope="col">What to do</th><th scope="col">Examples</th></tr></thead>
+          <tbody>
+            <tr><td>1 syllable</td><td>the + <em class="key">-est</em></td><td>cheap → <b>the cheapest</b></td></tr>
+            <tr><td>ends in -e</td><td>the + <em class="key">-st</em></td><td>nice → <b>the nicest</b></td></tr>
+            <tr><td>1 vowel + 1 consonant</td><td>double the consonant + <em class="key">-est</em></td><td>big → <b>the biggest</b></td></tr>
+            <tr><td>consonant + y</td><td>the + <em class="key">-iest</em></td><td>busy → <b>the busiest</b></td></tr>
+            <tr><td>2 or more syllables</td><td>the <em class="key">most</em> + adjective</td><td><b>the most</b> expensive</td></tr>
+            <tr><td>irregular</td><td>learn them!</td><td>good → <b>the best</b> · bad → <b>the worst</b> · far → <b>the farthest</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <article class="card">
+        <h3>Price of a coffee in Riverton</h3>
+        <p class="muted">Tap a coffee. You will see what to say.</p>
+        <div class="scale" aria-hidden="true"><span>cheap</span><i></i><span>expensive</span></div>
+        <div class="prices" id="prices">
+          <button class="pcard" type="button" aria-pressed="true" data-say="Green Park café is *the cheapest* coffee in Riverton.">
+            <span class="emo" aria-hidden="true">🌳</span>
+            <span class="pname">Green Park café</span>
+            <span class="coins" aria-hidden="true">💵💵</span>
+            <span class="pprice">$2</span>
+            <span class="tag min">the cheapest</span>
+          </button>
+          <button class="pcard" type="button" aria-pressed="false" data-say="Central Café is *more expensive than* Green Park café, but *cheaper than* Star Mall.">
+            <span class="emo" aria-hidden="true">☕</span>
+            <span class="pname">Central Café</span>
+            <span class="coins" aria-hidden="true">💵💵💵</span>
+            <span class="pprice">$3</span>
+            <span class="tag" aria-hidden="true"></span>
+          </button>
+          <button class="pcard" type="button" aria-pressed="false" data-say="Star Mall food court is *more expensive than* Central Café, but *cheaper than* the Grand Hotel.">
+            <span class="emo" aria-hidden="true">🛍️</span>
+            <span class="pname">Star Mall food court</span>
+            <span class="coins" aria-hidden="true">💵💵💵💵</span>
+            <span class="pprice">$4</span>
+            <span class="tag" aria-hidden="true"></span>
+          </button>
+          <button class="pcard" type="button" aria-pressed="false" data-say="The Grand Hotel lobby is *the most expensive* coffee in Riverton.">
+            <span class="emo" aria-hidden="true">🏨</span>
+            <span class="pname">Grand Hotel lobby</span>
+            <span class="coins" aria-hidden="true">💵💵💵💵💵💵</span>
+            <span class="pprice">$6</span>
+            <span class="tag max">the most expensive</span>
+          </button>
+        </div>
+        <p class="say" id="say" aria-live="polite">Green Park café is <b>the cheapest</b> coffee in Riverton.</p>
+      </article>
+      <aside class="tip warn"><b>Careful:</b> we say "the best café <u>in</u> the city", not "of the city".</aside>
+    </div>
+  </section>
+
+  <!-- 5 PRACTICE 1 -->
+  <section class="slide" data-short="Practice 1" data-min="2" aria-label="Step 5: Practice 1, fill the gaps">
+    <div class="wrap">
+      <p class="kicker">Step 5 <span class="chip">2 min</span></p>
+      <h2>Practice 1: fill the gaps</h2>
+      <p class="lead">Write the comparative or the superlative of the word in brackets.</p>
+      <article class="card">
+        <ol class="fill-list" id="fill">
+          <li>The City Library is <input type="text" data-ans="quieter" aria-label="Answer 1" autocomplete="off" autocapitalize="none" spellcheck="false"> (quiet) than the café. <span class="fb"></span></li>
+          <li>Taxis are <input type="text" data-ans="more expensive" aria-label="Answer 2" autocomplete="off" autocapitalize="none" spellcheck="false"> (expensive) than buses. <span class="fb"></span></li>
+          <li>Star Mall is <input type="text" data-ans="bigger" aria-label="Answer 3" autocomplete="off" autocapitalize="none" spellcheck="false"> (big) than the supermarket. <span class="fb"></span></li>
+          <li>This is <input type="text" data-ans="the best" aria-label="Answer 4" autocomplete="off" autocapitalize="none" spellcheck="false"> (good) café in town. The coffee is amazing! <span class="fb"></span></li>
+          <li>Saturday is <input type="text" data-ans="the busiest" aria-label="Answer 5" autocomplete="off" autocapitalize="none" spellcheck="false"> (busy) day at the market. <span class="fb"></span></li>
+          <li>The museum is <input type="text" data-ans="more interesting" aria-label="Answer 6" autocomplete="off" autocapitalize="none" spellcheck="false"> (interesting) than the cinema. <span class="fb"></span></li>
+          <li>My house is <input type="text" data-ans="farther|further" aria-label="Answer 7" autocomplete="off" autocapitalize="none" spellcheck="false"> (far) from the bus station than the park. <span class="fb"></span></li>
+          <li>The metro is <input type="text" data-ans="the fastest" aria-label="Answer 8" autocomplete="off" autocapitalize="none" spellcheck="false"> (fast) way to get downtown. <span class="fb"></span></li>
+        </ol>
+        <div class="actions">
+          <button class="btn primary" id="chk1" type="button">Check answers</button>
+          <button class="btn" id="clr1" type="button">Clear</button>
+          <span class="score" id="score1" aria-live="polite"></span>
+        </div>
+      </article>
+      <details class="answers">
+        <summary>Show the correct answers</summary>
+        <ol>
+          <li>quieter</li><li>more expensive</li><li>bigger</li><li>the best</li><li>the busiest</li><li>more interesting</li><li>farther (or further)</li><li>the fastest</li>
+        </ol>
+      </details>
+    </div>
+  </section>
+
+  <!-- 6 PRACTICE 2 -->
+  <section class="slide" data-short="Practice 2" data-min="1" aria-label="Step 6: Practice 2, match">
+    <div class="wrap">
+      <p class="kicker">Step 6 <span class="chip">1 min</span></p>
+      <h2>Practice 2: match them</h2>
+      <p class="lead">Match each adjective with its comparative and its superlative.</p>
+      <article class="card" id="match">
+        <div class="m-row"><strong>cheap</strong><select data-ans="d" aria-label="Match for cheap"></select><span class="fb"></span></div>
+        <div class="m-row"><strong>good</strong><select data-ans="a" aria-label="Match for good"></select><span class="fb"></span></div>
+        <div class="m-row"><strong>expensive</strong><select data-ans="f" aria-label="Match for expensive"></select><span class="fb"></span></div>
+        <div class="m-row"><strong>noisy</strong><select data-ans="b" aria-label="Match for noisy"></select><span class="fb"></span></div>
+        <div class="m-row"><strong>big</strong><select data-ans="e" aria-label="Match for big"></select><span class="fb"></span></div>
+        <div class="m-row"><strong>crowded</strong><select data-ans="c" aria-label="Match for crowded"></select><span class="fb"></span></div>
+        <div class="actions">
+          <button class="btn primary" id="chk2" type="button">Check answers</button>
+          <button class="btn" id="clr2" type="button">Clear</button>
+          <span class="score" id="score2" aria-live="polite"></span>
+        </div>
+      </article>
+      <details class="answers">
+        <summary>Show the correct answers</summary>
+        <ul>
+          <li>cheap → cheaper – the cheapest</li>
+          <li>good → better – the best</li>
+          <li>expensive → more expensive – the most expensive</li>
+          <li>noisy → noisier – the noisiest</li>
+          <li>big → bigger – the biggest</li>
+          <li>crowded → more crowded – the most crowded</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <!-- 7 GLOSSARY -->
+  <section class="slide" data-short="Glossary" data-min="1" aria-label="Step 7: Glossary">
+    <div class="wrap">
+      <p class="kicker">Step 7 <span class="chip">1 min</span></p>
+      <h2>Glossary</h2>
+      <p class="lead">Keep these words close. You need them for your script in the next step.</p>
+      <div>
+        <label class="k" for="gfilter">Search a word</label>
+        <input type="text" id="gfilter" placeholder="Type a word" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="scroll-x">
+        <table class="t-min" id="gloss">
+          <caption>Lesson glossary (A to Z)</caption>
+          <thead><tr><th scope="col">Word</th><th scope="col">Picture</th><th scope="col">Example</th></tr></thead>
+          <tbody>
+            <tr><td>adjective</td><td class="emo-cell"><span aria-hidden="true">🔤</span></td><td>Big, quiet and cheap are adjectives.</td></tr>
+            <tr><td>borrow</td><td class="emo-cell"><span aria-hidden="true">📚➡️🙋</span></td><td>You can borrow books for free.</td></tr>
+            <tr><td>bus station</td><td class="emo-cell"><span aria-hidden="true">🚌</span></td><td>The bus station is near the park.</td></tr>
+            <tr><td>busy</td><td class="emo-cell"><span aria-hidden="true">🚦</span></td><td>Saturday is the busiest day.</td></tr>
+            <tr><td>café</td><td class="emo-cell"><span aria-hidden="true">☕</span></td><td>Let's meet at the café.</td></tr>
+            <tr><td>cheap</td><td class="emo-cell"><span aria-hidden="true">🏷️</span></td><td>The bus is cheap.</td></tr>
+            <tr><td>cinema</td><td class="emo-cell"><span aria-hidden="true">🎬</span></td><td>The cinema is closed today.</td></tr>
+            <tr><td>close / near</td><td class="emo-cell"><span aria-hidden="true">📍</span></td><td>The museum is close to my house.</td></tr>
+            <tr><td>comparative</td><td class="emo-cell"><span aria-hidden="true">🆚</span></td><td>"Cheaper than" is a comparative.</td></tr>
+            <tr><td>crowded</td><td class="emo-cell"><span aria-hidden="true">👥👥</span></td><td>The mall is crowded on Saturdays.</td></tr>
+            <tr><td>downtown</td><td class="emo-cell"><span aria-hidden="true">🏙️</span></td><td>The metro goes downtown.</td></tr>
+            <tr><td>expensive</td><td class="emo-cell"><span aria-hidden="true">💎</span></td><td>Taxis are expensive.</td></tr>
+            <tr><td>far</td><td class="emo-cell"><span aria-hidden="true">🧭</span></td><td>My house is far from the center.</td></tr>
+            <tr><td>irregular</td><td class="emo-cell"><span aria-hidden="true">⚠️</span></td><td>Good → better is irregular.</td></tr>
+            <tr><td>library</td><td class="emo-cell"><span aria-hidden="true">📚</span></td><td>The library is very quiet.</td></tr>
+            <tr><td>modern</td><td class="emo-cell"><span aria-hidden="true">🏢</span></td><td>The new mall is modern.</td></tr>
+            <tr><td>museum</td><td class="emo-cell"><span aria-hidden="true">🏛️</span></td><td>The museum is interesting.</td></tr>
+            <tr><td>noisy</td><td class="emo-cell"><span aria-hidden="true">📢</span></td><td>The market is noisy.</td></tr>
+            <tr><td>old</td><td class="emo-cell"><span aria-hidden="true">🏺</span></td><td>The old museum is beautiful.</td></tr>
+            <tr><td>park</td><td class="emo-cell"><span aria-hidden="true">🌳</span></td><td>I run in the park.</td></tr>
+            <tr><td>quiet</td><td class="emo-cell"><span aria-hidden="true">🤫</span></td><td>The park is quiet.</td></tr>
+            <tr><td>recommend</td><td class="emo-cell"><span aria-hidden="true">👍</span></td><td>I recommend the library.</td></tr>
+            <tr><td>shopping mall</td><td class="emo-cell"><span aria-hidden="true">🛍️</span></td><td>The shopping mall has a cinema.</td></tr>
+            <tr><td>superlative</td><td class="emo-cell"><span aria-hidden="true">🥇</span></td><td>"The cheapest" is a superlative.</td></tr>
+            <tr><td>supermarket</td><td class="emo-cell"><span aria-hidden="true">🛒</span></td><td>The supermarket is open until 10.</td></tr>
+            <tr><td>syllable</td><td class="emo-cell"><span aria-hidden="true">👏</span></td><td>"Cheap" has one syllable.</td></tr>
+            <tr><td>than</td><td class="emo-cell"><span aria-hidden="true">⚖️</span></td><td>The park is quieter than the mall.</td></tr>
+            <tr><td>the most</td><td class="emo-cell"><span aria-hidden="true">🔝</span></td><td>It is the most popular café.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p id="gnone" class="muted" hidden>No words found. Try another word.</p>
+    </div>
+  </section>
+
+  <!-- 8 YOUR TURN -->
+  <section class="slide" data-short="Your turn" data-min="3" aria-label="Step 8: Your turn">
+    <div class="wrap">
+      <p class="kicker">Step 8 <span class="chip">3 min</span></p>
+      <h2>Your turn: write it, then say it</h2>
+      <article class="card">
+        <h3>The situation</h3>
+        <p>Your friend <b>Sam</b> is visiting your city this weekend. Sam has time for <b>one</b> place on Saturday afternoon. Choose two places in your city. Write a dialogue between Sam and you, fix it with the checker, and then present it aloud.</p>
+      </article>
+      <div class="two">
+        <article class="card">
+          <h3>Part 1 · Write your script</h3>
+          <p class="muted sm">Write 6 or more lines. Start each line with <b>A:</b> (Sam) or <b>B:</b> (you).</p>
+          <label class="k" for="draft">Your script</label>
+          <textarea id="draft" spellcheck="false" placeholder="A: Hi! I'm visiting your city this Saturday. Where should I go?&#10;B: ..."></textarea>
+          <div class="actions">
+            <button class="btn primary" id="chkscript" type="button">Check my script</button>
+            <button class="btn" id="applyfix" type="button" disabled>Apply fixes</button>
+            <span class="muted sm"><span id="wc">0</span> words</span>
+          </div>
+          <div class="report" id="report" aria-live="polite" hidden></div>
+        </article>
+        <div class="col">
+          <article class="card">
+            <h3>Your checklist</h3>
+            <ul class="checks" id="checks">
+              <li data-k="turns"><span class="tick" aria-hidden="true"></span><span>6 or more lines with A: and B:<span class="state">to do</span></span></li>
+              <li data-k="comp"><span class="tick" aria-hidden="true"></span><span>3 comparisons with <b>than</b> <span class="muted">(bigger than, more crowded than)</span><span class="state">to do</span></span></li>
+              <li data-k="sup"><span class="tick" aria-hidden="true"></span><span>1 superlative <span class="muted">(the cheapest, the most fun)</span><span class="state">to do</span></span></li>
+              <li data-k="rec"><span class="tick" aria-hidden="true"></span><span>A recommendation <span class="muted">(I recommend… / You should go to…)</span><span class="state">to do</span></span></li>
+              <li data-k="len"><span class="tick" aria-hidden="true"></span><span>At least 50 words<span class="state">to do</span></span></li>
+            </ul>
+            <p id="ready" class="score" aria-live="polite"></p>
+          </article>
+          <article class="card">
+            <h3>Useful phrases</h3>
+            <div class="phrases"><span>I recommend…</span><span>You should go to…</span><span>Why don't you try…?</span><span>If you like…, go to…</span><span>…is better because…</span></div>
+          </article>
+        </div>
+      </div>
+      <article class="card">
+        <h3>Dialogue frame (if you need help)</h3>
+        <ul class="dialog">
+          <li><b>A:</b> I'm visiting your city. Where should I go on Saturday: ___ or ___?</li>
+          <li><b>B:</b> ___ is ___er than ___, but ___ is more ___ than ___.</li>
+          <li><b>A:</b> Hmm. Which one is the best for me? I like ___.</li>
+          <li><b>B:</b> I recommend ___. It's the ___est place for ___!</li>
+        </ul>
+        <details class="answers">
+          <summary>See an example script</summary>
+          <p><b>A:</b> Hi! I'm visiting your city this Saturday. Where should I go, Green Park or Star Mall?<br>
+          <b>B:</b> Green Park is quieter than Star Mall, and it is cheaper too.<br>
+          <b>A:</b> Hmm, but Star Mall is bigger than the park.<br>
+          <b>B:</b> Yes, but it is more crowded than the park on weekends.<br>
+          <b>A:</b> Which one is the best for me? I like walking.<br>
+          <b>B:</b> I recommend Green Park. It's the best place in the city for a quiet afternoon!</p>
+        </details>
+      </article>
+      <article class="card">
+        <h3>Part 2 · Present it aloud</h3>
+        <p>Perform your dialogue with a partner. If you are alone, play both roles. Use the script as support, and look up when you speak.</p>
+        <div class="actions"><button class="btn primary" id="showstage" type="button">Show my script to present</button></div>
+        <div class="stage" id="stage" hidden></div>
+        <div class="can">
+          <label for="sp1"><input type="checkbox" id="sp1"> I said the whole dialogue aloud.</label>
+          <label for="sp2"><input type="checkbox" id="sp2"> I used <b>than</b> in my comparisons.</label>
+          <label for="sp3"><input type="checkbox" id="sp3"> I gave a clear recommendation.</label>
+          <label for="sp4"><input type="checkbox" id="sp4"> My partner understood me.</label>
+        </div>
+      </article>
+      <article class="card">
+        <h3>Can-do check</h3>
+        <div class="can">
+          <label for="cd1"><input type="checkbox" id="cd1"> I can compare two places with <b>than</b>.</label>
+          <label for="cd2"><input type="checkbox" id="cd2"> I can say which place is <b>the best</b> or <b>the cheapest</b>.</label>
+          <label for="cd3"><input type="checkbox" id="cd3"> I can recommend a place to a friend.</label>
+        </div>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer class="bar">
+  <button class="btn" id="prev" type="button">← Back</button>
+  <p id="stat"></p>
+  <button class="btn primary" id="next" type="button">Next →</button>
+</footer>
+<p class="sr-only" id="live" aria-live="polite"></p>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)};
+  var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Deck + metro line */
+  var deck=$('#deck'), slides=$$('.slide',deck), line=$('#line'), prev=$('#prev'), next=$('#next'), stat=$('#stat'), cur=0;
+  slides.forEach(function(s,i){
+    var li=document.createElement('li'), b=document.createElement('button');
+    b.type='button'; b.className='stop';
+    b.setAttribute('aria-label','Go to step '+(i+1)+': '+s.dataset.short);
+    b.innerHTML='<span class="dot" aria-hidden="true"></span><span class="lbl"></span>';
+    b.querySelector('.lbl').textContent=s.dataset.short;
+    b.addEventListener('click',function(){go(i)});
+    li.appendChild(b); line.appendChild(li);
+  });
+  var stops=$$('.stop',line);
+  function go(i){
+    i=Math.max(0,Math.min(slides.length-1,i));
+    deck.scrollTo({left:i*deck.clientWidth,behavior:reduce?'auto':'smooth'});
+  }
+  function paint(i){
+    cur=i;
+    stops.forEach(function(b,k){
+      b.classList.toggle('on',k===i); b.classList.toggle('seen',k<i);
+      if(k===i) b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current');
+    });
+    line.style.setProperty('--pn',String(i/(slides.length-1)));
+    prev.disabled=(i===0); next.disabled=(i===slides.length-1);
+    var m=slides[i].dataset.min;
+    stat.textContent='Step '+(i+1)+' of '+slides.length+' · '+slides[i].dataset.short+(m!=='0'?' · about '+m+' min':'');
+  }
+  var raf=0;
+  deck.addEventListener('scroll',function(){
+    cancelAnimationFrame(raf);
+    raf=requestAnimationFrame(function(){
+      var i=Math.round(deck.scrollLeft/deck.clientWidth);
+      if(i!==cur&&i>=0&&i<slides.length) paint(i);
+    });
+  },{passive:true});
+  prev.addEventListener('click',function(){go(cur-1)});
+  next.addEventListener('click',function(){go(cur+1)});
+  document.addEventListener('keydown',function(e){
+    if(e.metaKey||e.ctrlKey||e.altKey) return;
+    var t=e.target;
+    if(t&&t.closest&&t.closest('input,textarea,select')) return;
+    if(e.key==='ArrowRight'){go(cur+1);e.preventDefault();}
+    else if(e.key==='ArrowLeft'){go(cur-1);e.preventDefault();}
+  });
+  window.addEventListener('resize',function(){deck.scrollTo({left:cur*deck.clientWidth,behavior:'auto'})});
+  paint(0);
+
+  /* Timer (20:00) */
+  var TOTAL=15*60, left=TOTAL, timer=null, endAt=0;
+  var clock=$('#clock'), tgo=$('#tgo'), live=$('#live');
+  function fmt(s){var m=Math.floor(s/60),r=s%60;return (m<10?'0':'')+m+':'+(r<10?'0':'')+r}
+  function show(){
+    clock.textContent=left===0?"Time's up!":fmt(left);
+    clock.classList.toggle('low',left>0&&left<=120);
+    clock.classList.toggle('done',left===0);
+  }
+  function stop(){if(timer){clearInterval(timer);timer=null}}
+  function tick(){
+    left=Math.max(0,Math.ceil((endAt-Date.now())/1000)); show();
+    if(left===0){stop();tgo.textContent='Start again';live.textContent="Time's up. Great work!";}
+  }
+  tgo.addEventListener('click',function(){
+    if(timer){stop();tgo.textContent='Resume';return;}
+    if(left===0) left=TOTAL;
+    endAt=Date.now()+left*1000; timer=setInterval(tick,250); tgo.textContent='Pause'; tick();
+  });
+  $('#treset').addEventListener('click',function(){stop();left=TOTAL;tgo.textContent='Start timer';live.textContent='';show();});
+  show();
+
+  /* Flip cards */
+  $$('.flip').forEach(function(b){
+    b.addEventListener('click',function(){
+      b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');
+    });
+  });
+
+  /* Coffee price cards */
+  var pc=$$('#prices .pcard'), say=$('#say');
+  pc.forEach(function(b){
+    b.addEventListener('click',function(){
+      pc.forEach(function(o){o.setAttribute('aria-pressed',o===b?'true':'false')});
+      say.innerHTML=b.dataset.say.replace(/\*([^*]+)\*/g,'<b>$1</b>');
+    });
+  });
+
+  /* Practice 1 */
+  var norm=function(s){return s.toLowerCase().replace(/\s+/g,' ').trim()};
+  function mark(el,good){
+    el.classList.toggle('ok',good); el.classList.toggle('bad',!good);
+    var fb=el.parentElement.querySelector('.fb');
+    fb.textContent=good?'Correct':'Not yet'; fb.className='fb '+(good?'ok':'bad');
+  }
+  function unmark(el){
+    el.classList.remove('ok','bad');
+    var fb=el.parentElement.querySelector('.fb'); fb.textContent=''; fb.className='fb';
+  }
+  $('#chk1').addEventListener('click',function(){
+    var ins=$$('#fill input'), ok=0;
+    ins.forEach(function(inp){
+      var good=inp.dataset.ans.split('|').indexOf(norm(inp.value))>-1;
+      mark(inp,good); if(good) ok++;
+    });
+    $('#score1').textContent=ok+' / '+ins.length+' correct';
+  });
+  $('#clr1').addEventListener('click',function(){
+    $$('#fill input').forEach(function(i){i.value='';unmark(i)}); $('#score1').textContent='';
+  });
+
+  /* Practice 2 */
+  var opts=[['e','bigger – the biggest'],['f','more expensive – the most expensive'],['a','better – the best'],['c','more crowded – the most crowded'],['d','cheaper – the cheapest'],['b','noisier – the noisiest']];
+  $$('#match select').forEach(function(sel){
+    var h=document.createElement('option'); h.value=''; h.textContent='Choose…'; sel.appendChild(h);
+    opts.forEach(function(o){var op=document.createElement('option'); op.value=o[0]; op.textContent=o[1]; sel.appendChild(op)});
+  });
+  $('#chk2').addEventListener('click',function(){
+    var sels=$$('#match select'), ok=0;
+    sels.forEach(function(s){var good=s.value===s.dataset.ans; mark(s,good); if(good) ok++});
+    $('#score2').textContent=ok+' / '+sels.length+' correct';
+  });
+  $('#clr2').addEventListener('click',function(){
+    $$('#match select').forEach(function(s){s.value='';unmark(s)}); $('#score2').textContent='';
+  });
+
+  /* Your turn: script checker */
+  var ADJ=[['cheap','cheaper','cheapest'],['close','closer','closest'],['big','bigger','biggest'],['small','smaller','smallest'],['quiet','quieter','quietest'],['noisy','noisier','noisiest'],['busy','busier','busiest'],['nice','nicer','nicest'],['good','better','best'],['bad','worse','worst'],['old','older','oldest'],['new','newer','newest'],['far','farther','farthest'],['loud','louder','loudest'],['fast','faster','fastest'],['slow','slower','slowest'],['safe','safer','safest'],['clean','cleaner','cleanest'],['pretty','prettier','prettiest'],['friendly','friendlier','friendliest'],['hot','hotter','hottest'],['cold','colder','coldest'],['warm','warmer','warmest'],['long','longer','longest'],['short','shorter','shortest'],['easy','easier','easiest'],['large','larger','largest'],['tall','taller','tallest']];
+  var byBase={}, byComp={};
+  ADJ.forEach(function(a){byBase[a[0]]=a; byComp[a[1]]=a});
+  var BASE_RE=ADJ.map(function(a){return a[0]}).join('|');
+  var COMP_RE=ADJ.map(function(a){return a[1]}).join('|');
+  var SUP_RE=ADJ.map(function(a){return a[2]}).join('|');
+  var LONG_RE='expensive|crowded|interesting|beautiful|modern|popular|comfortable|relaxing|boring|exciting|famous|delicious|dangerous';
+  var WRONG={gooder:'better',badder:'worse',goodest:'the best',baddest:'the worst'};
+  var RULES=[
+    {re:new RegExp('\\bmore\\s+('+COMP_RE+')\\b','gi'),
+     fix:function(m,a){return a.toLowerCase()},
+     why:'Use only one form. "Cheaper" already means "more cheap".'},
+    {re:new RegExp('\\b(?:the\\s+)?most\\s+('+COMP_RE+')\\b','gi'),
+     fix:function(m,a){return 'the '+byComp[a.toLowerCase()][2]},
+     why:'For three or more places, use the superlative: "the cheapest".'},
+    {re:new RegExp('\\b(?:the\\s+)?most\\s+('+SUP_RE+')\\b','gi'),
+     fix:function(m,a){return 'the '+a.toLowerCase()},
+     why:'Use only one form. "The cheapest" already means "the most cheap".'},
+    {re:new RegExp('\\bmore\\s+('+BASE_RE+')\\b','gi'),
+     fix:function(m,a){return byBase[a.toLowerCase()][1]},
+     why:'Short adjectives take -er, not "more".'},
+    {re:new RegExp('\\b(?:the\\s+)?most\\s+('+BASE_RE+')\\b','gi'),
+     fix:function(m,a){return 'the '+byBase[a.toLowerCase()][2]},
+     why:'Short adjectives take -est, not "most".'},
+    {re:new RegExp('\\b(?:the\\s+)?('+LONG_RE+')(er|r|est|st)\\b','gi'),
+     fix:function(m,a,suf){return /^(est|st)$/i.test(suf)?'the most '+a.toLowerCase():'more '+a.toLowerCase()},
+     why:'Long adjectives use "more" or "the most", not -er or -est.'},
+    {re:/\b(?:the\s+)?(gooder|badder|goodest|baddest)\b/gi,
+     fix:function(m,a){return WRONG[a.toLowerCase()]},
+     why:'Good and bad are irregular: good, better, the best. Bad, worse, the worst.'},
+    {re:new RegExp('\\b((?:'+COMP_RE+')|(?:more|less)\\s+\\w+)\\s+then\\b','gi'),
+     fix:function(m,a){return a+' than'},
+     why:'To compare, use "than", not "then".'},
+    {re:new RegExp('\\b(is|are|was|were)\\s+('+SUP_RE+')\\b','gi'),
+     fix:function(m,v,a){return v+' the '+a},
+     why:'Put "the" before a superlative.'},
+    {re:new RegExp('\\b((?:the\\s+)?(?:'+SUP_RE+'|most\\s+\\w+)\\b[^.!?\\n]*?)\\bof\\s+((?:the|this)\\s+(?:city|town|country|world))\\b','gi'),
+     fix:function(m,pre,place){return pre+'in '+place},
+     show:function(m,pre,place){return ['of '+place,'in '+place]},
+     why:'After a superlative, say "in the city", not "of the city".'}
+  ];
+  function fixCase(src,to){
+    return /^[A-Z]/.test(src)&&/^[a-z]/.test(to)?to.charAt(0).toUpperCase()+to.slice(1):to;
+  }
+  function scan(text){
+    var items=[], out=text;
+    RULES.forEach(function(r){
+      out=out.replace(r.re,function(){
+        var a=Array.prototype.slice.call(arguments,0,arguments.length-2);
+        var to=fixCase(a[0],r.fix.apply(null,a));
+        var sh=r.show?r.show.apply(null,a):[a[0],to];
+        items.push({from:sh[0],to:fixCase(sh[0],sh[1]),why:r.why});
+        return to;
+      });
+    });
+    return {out:out,items:items};
+  }
+
+  var draft=$('#draft'), wc=$('#wc'), report=$('#report'), applyBtn=$('#applyfix'), fixedText='';
+  var stopSup=/^(forest|rest|west|east|interest|contest|request|guest|test)$/i;
+  function evalDraft(){
+    var t=draft.value, words=(t.trim().match(/\S+/g)||[]).length;
+    wc.textContent=words;
+    var comp=(t.match(/\b(?:more\s+\w+|\w+er|worse|less\s+\w+)\s+than\b/gi)||[]).length;
+    var sup=Array.from(t.matchAll(/\bthe\s+(\w+est|most\s+\w+|best|worst|farthest|furthest|least\s+\w+)\b/gi)).filter(function(m){return !stopSup.test(m[1])}).length;
+    var rec=/\b(i recommend|i suggest|you should|why don[’']?t you|go to|you can try|try the)\b/i.test(t);
+    var turns=(t.match(/^\s*[AB]\s*:/gim)||[]).length;
+    var res={turns:turns>=6,comp:comp>=3,sup:sup>=1,rec:rec,len:words>=50};
+    var all=true;
+    $$('#checks li').forEach(function(li){
+      var d=res[li.dataset.k]; if(!d) all=false;
+      li.classList.toggle('done',d); li.querySelector('.state').textContent=d?'done':'to do';
+    });
+    $('#ready').textContent=all?'Great! Now present it aloud (Part 2).':'';
+    return {comp:comp,sup:sup};
+  }
+  function el(tag,cls,txt){var e=document.createElement(tag); if(cls) e.className=cls; if(txt!==undefined) e.textContent=txt; return e;}
+  function showReport(){
+    var st=evalDraft(), text=draft.value;
+    report.textContent=''; report.hidden=false;
+    if(!text.trim()){
+      report.appendChild(el('p','rhead todo','Write your script first, then check it.'));
+      applyBtn.disabled=true; return;
+    }
+    var res=scan(text); fixedText=res.out;
+    var n=res.items.length;
+    report.appendChild(el('p','rhead '+(n?'todo':'ok'),n?(n+(n===1?' thing':' things')+' to fix'):'No mistakes found. Nice script!'));
+    if(n){
+      var ul=el('ul','fixes');
+      res.items.forEach(function(it){
+        var li=el('li');
+        var line=el('span');
+        line.appendChild(el('span','from',it.from));
+        line.appendChild(document.createTextNode(' → '));
+        line.appendChild(el('span','to',it.to));
+        li.appendChild(line); li.appendChild(el('span','why',it.why));
+        ul.appendChild(li);
+      });
+      report.appendChild(ul);
+    }
+    report.appendChild(el('p','sm muted','Found: '+st.comp+(st.comp===1?' comparison':' comparisons')+' with than, '+st.sup+(st.sup===1?' superlative.':' superlatives.')));
+    applyBtn.disabled=!n;
+  }
+  $('#chkscript').addEventListener('click',showReport);
+  applyBtn.addEventListener('click',function(){
+    draft.value=fixedText; applyBtn.disabled=true; showReport(); if(!stage.hidden) buildStage();
+  });
+  draft.addEventListener('input',function(){
+    evalDraft(); report.hidden=true; applyBtn.disabled=true; if(!stage.hidden) buildStage();
+  });
+
+  /* Present aloud */
+  var stage=$('#stage'), showBtn=$('#showstage');
+  function buildStage(){
+    stage.textContent='';
+    draft.value.split(/\n+/).forEach(function(l){
+      l=l.trim(); if(!l) return;
+      stage.appendChild(el('p','turn'+(/^b\s*:/i.test(l)?' b':(/^a\s*:/i.test(l)?' a':'')),l));
+    });
+    if(!stage.children.length) stage.appendChild(el('p','muted','Write your script in Part 1 first.'));
+  }
+  showBtn.addEventListener('click',function(){
+    stage.hidden=!stage.hidden;
+    if(!stage.hidden) buildStage();
+    showBtn.textContent=stage.hidden?'Show my script to present':'Hide script';
+  });
+
+  /* Glossary filter */
+  var rows=$$('#gloss tbody tr');
+  $('#gfilter').addEventListener('input',function(e){
+    var q=norm(e.target.value), shown=0;
+    rows.forEach(function(r){var m=!q||norm(r.textContent).indexOf(q)>-1; r.hidden=!m; if(m) shown++});
+    $('#gnone').hidden=shown>0;
+  });
+})();
+</script>
+
+</body></html>
